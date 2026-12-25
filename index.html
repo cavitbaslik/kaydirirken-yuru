@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Kaydırırken yürü</title>
+<meta name="claude:search" content="Kaydırırken yürü, three.js ile yapılmış birinci şahıs 3B yürüyüş oyunu. Kendi gözünden kalabalık bir İstanbul sokağında yürürken elindeki telefonda gerçek videolar kaydırırsın; gözünün ucuyla insanlara, arabalara ve engellere çarpmamaya çalışırsın. Gerçekçi insan modelleri, gün batımı ışığı; endless runner, reels / shorts parodisi.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Rubik:wght@500;700;900&display=swap">
+<style>
+:root{color-scheme:light;--ink:#2a1633;--paper:#fff4e0;--hot:#ff4326;--sun:#ffc531;--teal:#0c7c84;
+ --st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px)}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;overflow:hidden;background:#ffb98a;color:var(--ink);font:500 16px/1.45 Rubik,system-ui,sans-serif;overscroll-behavior:none}
+body{position:fixed;inset:0;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#dunya{position:absolute;inset:0;width:100%;height:100%;display:block}
+[hidden]{display:none!important}
+button{font:700 17px/1 Rubik,system-ui,sans-serif;color:inherit;border:0;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+
+/* üst bilgiler */
+#hud{position:absolute;inset:0;pointer-events:none;padding:calc(14px + var(--st)) calc(16px + var(--sr)) 0 calc(16px + var(--sl))}
+#hud .ust{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+#puan{font:400 clamp(30px,6vw,46px)/1 "Dela Gothic One",Rubik,sans-serif;color:var(--paper);text-shadow:0 3px 0 var(--ink),0 0 14px #2a163366;font-variant-numeric:tabular-nums}
+#alt{font-weight:700;color:var(--paper);text-shadow:0 2px 0 var(--ink),0 0 8px #2a163388;margin-top:6px}
+#hud .dug{display:flex;gap:8px;pointer-events:auto}
+#hud .dug button{width:46px;height:46px;border-radius:14px;background:var(--paper);box-shadow:0 4px 0 var(--ink);display:grid;place-items:center}
+#hud .dug svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+#keyif{margin-top:10px;width:min(230px,52vw)}
+#keyif span{display:block;font-weight:700;font-size:14px;color:var(--paper);text-shadow:0 2px 0 var(--ink),0 0 8px #2a163388;margin-bottom:4px}
+#keyif div{height:16px;border-radius:9px;background:var(--ink);padding:3px}
+#keyif i{display:block;height:100%;width:100%;border-radius:6px;background:var(--sun);transform-origin:0 50%}
+#keyif.az i{background:var(--hot)}
+#gecit{position:absolute;top:calc(74px + var(--st));left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:9px;background:var(--ink);color:var(--paper);font-weight:700;padding:9px 15px 9px 10px;border-radius:14px;white-space:nowrap}
+#gecit b{width:18px;height:18px;border-radius:50%;background:var(--hot)}
+#gecit.yesil b{background:#35d07f}
+#toast{position:absolute;top:122px;left:50%;transform:translate(-50%,-50%);font:400 clamp(20px,4.4vw,34px)/1.1 "Dela Gothic One",Rubik,sans-serif;color:var(--paper);text-shadow:0 3px 0 var(--ink),0 0 14px #2a163388;text-align:center;width:min(92vw,620px);opacity:0}
+#toast.on{animation:tst 1.15s ease-out both}
+@keyframes tst{0%{opacity:0;scale:.6}14%{opacity:1;scale:1.08}24%{scale:1}75%{opacity:1;translate:0 0}100%{opacity:0;translate:0 -22px}}
+#korna{position:absolute;right:calc(14px + var(--sr));top:42%;width:58px;height:58px;border-radius:50%;background:var(--hot);color:#fff;font:400 34px/58px "Dela Gothic One",Rubik,sans-serif;text-align:center;opacity:0;transition:opacity .1s}
+#korna.on{opacity:1;animation:zip .22s infinite alternate}
+@keyframes zip{to{scale:1.18}}
+#balon{position:absolute;left:0;top:0;background:#fff;color:var(--ink);font-weight:700;padding:9px 14px;border-radius:16px 16px 16px 4px;white-space:nowrap;opacity:0;transition:opacity .15s;box-shadow:0 4px 0 #2a163355}
+#flas{position:absolute;inset:0;background:var(--hot);opacity:0;pointer-events:none}
+#flas.on{animation:fl .32s ease-out}
+@keyframes fl{0%{opacity:.42}100%{opacity:0}}
+
+/* eldeki telefon: el ve gövde bir resim, ekran onun deliğinde duran gerçek bir sayfa parçası */
+#vin{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 62%,#0000 42%,#0009 105%);opacity:.75;transition:opacity .35s}
+body.bak #vin{opacity:.25}
+#tel{--w:min(27vw,34vh);position:absolute;pointer-events:none;width:calc(var(--w)*3.561);aspect-ratio:4/5;left:calc(50% - var(--w)*1.122);bottom:calc(var(--w)*-1.62);transition:transform .34s cubic-bezier(.3,1.15,.5,1);transform-origin:32% 60%}
+#sal{position:absolute;inset:0;will-change:transform}
+#cam{position:absolute;left:17.4%;top:16.35%;width:28.3%;height:44.3%;border-radius:calc(var(--w)*.1);overflow:hidden;background:#000}
+#slaytlar{position:absolute;inset:0}
+.slayt{position:absolute;inset:0;transform:translateY(101%);transition:transform .27s cubic-bezier(.2,.7,.3,1);background:#000;overflow:hidden}
+.slayt video,.slayt canvas{width:100%;height:100%;object-fit:cover;display:block}
+.slayt iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.slayt.yatay iframe{top:26%;height:48%}
+#ekran{position:absolute;inset:0;width:100%;height:100%}
+#tel img{position:absolute;inset:0;width:100%;height:100%;opacity:0;filter:sepia(.3) saturate(1.25) brightness(.93)}
+#tel img.on{opacity:1}
+#tel.asagi{transform:translate(4%,calc(var(--w)*1.5)) rotate(7deg)}
+#tel.yok{transform:translate(8%,calc(var(--w)*2.6)) rotate(20deg)}
+@media(max-aspect-ratio:1/1){#tel{--w:min(55vw,28vh);bottom:calc(var(--w)*-1.66)}#toast{top:27%}#gecit{top:calc(136px + var(--st))}}
+@media(max-aspect-ratio:1/1){body.giris #tel{transform:translateY(calc(var(--w)*3))}}
+@media(min-aspect-ratio:1/1){#toast{top:122px}body.giris #tel:not(.yok){transform:translateX(21vw)}}
+
+/* perdeler */
+.perde{position:absolute;inset:0;display:flex;padding:calc(20px + var(--st)) calc(5vw + var(--sr)) calc(22px + var(--sb)) calc(5vw + var(--sl))}
+#giris{flex-direction:column;justify-content:space-between;align-items:flex-start}
+h1{margin:0;font:400 clamp(42px,8.4vw,96px)/.98 "Dela Gothic One",Rubik,sans-serif;color:var(--paper);text-shadow:0 4px 0 var(--ink),0 0 26px #2a163355;max-width:7em}
+#giris p:not(#kred){margin:26px 0 0;max-width:27em;font-weight:700;font-size:17px;color:var(--ink);background:var(--paper);padding:10px 14px;border-radius:14px}
+.ana{background:var(--hot);color:#fff;font:400 22px/1 "Dela Gothic One",Rubik,sans-serif;padding:19px 30px 21px;border-radius:18px;box-shadow:0 6px 0 var(--ink)}
+.ana:active{translate:0 4px;box-shadow:0 2px 0 var(--ink)}
+.kum{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px;padding:0;list-style:none}
+.kum li{background:var(--ink);color:var(--paper);border-radius:13px;padding:9px 13px;font-size:15px;line-height:1.3}
+.kum b{color:var(--sun);display:block}
+#son,#dur{align-items:center;justify-content:center;background:#2a163399}
+.kart{background:var(--paper);border-radius:26px;padding:26px;width:min(430px,100%);max-height:100%;overflow:auto;box-shadow:0 9px 0 var(--ink)}
+.kart h2{margin:0;font:400 clamp(28px,6vw,38px)/1.05 "Dela Gothic One",Rubik,sans-serif}
+.kart p{margin:10px 0 18px}
+.kart dl{margin:0 0 20px;display:grid;grid-template-columns:1fr 1fr;gap:14px 18px}
+.kart dt{font-size:14px}.kart dd{margin:0;font-weight:900;font-size:25px;line-height:1.1;font-variant-numeric:tabular-nums}
+.kart .ana{width:100%}
+.sira{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.iki{background:var(--paper);padding:19px 20px 20px;border-radius:18px;box-shadow:0 6px 0 var(--ink);font-size:16px}
+.ana[disabled]{background:#6b5a63;cursor:progress}
+#kred{margin:14px 0 0;font-size:13px;color:var(--paper);text-shadow:0 1px 3px #000,0 0 8px #000}#kred a{color:inherit}
+#vid{align-items:center;justify-content:center;background:#2a163399}
+#vid .kart{width:min(520px,100%)}#vid p{margin:6px 0 10px;font-size:15px}
+#vid h3{margin:20px 0 0;font-size:18px;font-weight:900}
+#vid textarea,#vid input[type=text]{width:100%;font:500 16px/1.4 Rubik,sans-serif;border:2px solid var(--ink);border-radius:12px;padding:10px 12px;background:#fff;color:var(--ink);user-select:text;-webkit-user-select:text}
+#vid textarea{height:84px;resize:vertical}
+#vid .kc{background:var(--ink);color:var(--paper);padding:15px 18px;border-radius:13px;margin-top:8px;display:inline-block;font-weight:700;cursor:pointer}
+#vid input[type=file]{position:absolute;opacity:0;width:1px;height:1px}
+#vid input[type=file]:focus-visible+label{outline:3px solid var(--hot);outline-offset:3px}
+#vdurum{font-weight:700;min-height:1.4em}
+#rekor{background:var(--sun);border-radius:12px;padding:8px 12px;font-weight:700;margin:-4px 0 18px}
+@media(prefers-reduced-motion:reduce){#toast.on,#flas.on,#korna.on{animation-timing-function:step-end}#tel{transition-duration:.01s}}
+</style>
+</head>
+<body class="giris">
+<canvas id="dunya"></canvas>
+<div id="vin"></div>
+<div id="tel" class="yok"><div id="sal">
+  <div id="cam"><div id="slaytlar"></div><canvas id="ekran" width="360" height="706"></canvas></div>
+  <img class="on" src="varlik/el0.webp" alt=""><img src="varlik/el1.webp" alt=""><img src="varlik/el2.webp" alt=""><img src="varlik/el3.webp" alt="">
+</div></div>
+
+<div id="hud" hidden>
+  <div class="ust">
+    <div>
+      <div id="puan">0</div>
+      <div id="alt">0 m</div>
+      <div id="keyif"><span>Keyif</span><div><i></i></div></div>
+    </div>
+    <div class="dug">
+      <button id="bses" aria-label="Sesi aç veya kapat"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path id="sesd" d="M17 8.5a5 5 0 0 1 0 7"/></svg></button>
+      <button id="bdur" aria-label="Duraklat"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
+    </div>
+  </div>
+  <div id="gecit" hidden><b></b><span></span></div>
+  <div id="korna">!</div>
+  <div id="toast" aria-live="polite"></div>
+</div>
+<div id="balon"></div>
+<div id="flas"></div>
+
+<section id="giris" class="perde">
+  <div>
+    <h1>Kaydırırken yürü</h1>
+    <p>Gözün telefonda, sokak gözünün ucunda. Video izle, beğeni topla, kimseye çarpma.</p>
+  </div>
+  <div>
+    <ul class="kum" id="kum"></ul>
+    <div class="sira"><button class="ana" id="basla" disabled>Sokak kuruluyor</button><button class="iki" id="bvid">Videolar: <span id="kad">viral</span></button></div>
+    <p id="kred">İnsanlar: Microsoft Rocketbox (MIT). Araba: <a href="https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CarConcept" target="_blank" rel="noopener">Khronos CarConcept</a> (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, uyarlandı). Işık: Poly Haven.<span id="nasa"> Klipler: NASA.</span></p>
+  </div>
+</section>
+<section id="vid" class="perde" hidden><div class="kart">
+  <h2>Telefonda ne oynasın?</h2>
+  <p id="vdurum" aria-live="polite"></p>
+  <h3>Kendi videoların</h3>
+  <p>TikTok veya Instagram'da videoyu cihazına kaydet, sonra buradan seç. Videolar cihazından çıkmaz.</p>
+  <input type="file" id="vdos" accept="video/*" multiple><label class="kc" for="vdos">Videoları seç</label>
+  <div id="ag">
+    <h3>Viral videolar</h3>
+    <p>TikTok ve YouTube'un resmî oynatıcısıyla açılır.</p>
+    <button class="kc" id="vvir">Viral listeyi kullan</button>
+    <h3>Kendi keşfetinden bağlantılar</h3>
+    <p>TikTok veya YouTube bağlantılarını yapıştır, her satıra bir tane.</p>
+    <textarea id="vbag" placeholder="https://www.tiktok.com/@hesap/video/…"></textarea><button class="kc" id="vlis">Bu listeyi kullan</button>
+    <h3>Türkiye'de trend olanlar</h3>
+    <p>YouTube Data API anahtarı ister. Anahtar yalnızca bu tarayıcıda saklanır.</p>
+    <input type="text" id="vkey" placeholder="API anahtarı" autocomplete="off" spellcheck="false"><button class="kc" id="vtre">Trendleri getir</button>
+  </div>
+  <h3>Hazır klipler</h3>
+  <p>Oyunla gelen gerçek NASA görüntüleri.</p>
+  <button class="kc" id="vnas">NASA kliplerini kullan</button>
+  <p style="margin-top:22px"><button class="ana" id="vkap">Tamam</button></p>
+</div></section>
+<section id="dur" class="perde" hidden><div class="kart"><h2>Duraklatıldı</h2><p>Sokak seni bekliyor. Videolar da.</p><button class="ana" id="devam">Devam et</button></div></section>
+<section id="son" class="perde" hidden><div class="kart">
+  <h2 id="sbas"></h2><p id="sacik"></p>
+  <div id="rekor" hidden>Yeni rekor!</div>
+  <dl><div><dt>Beğeni</dt><dd id="s1"></dd></div><div><dt>Yürüdüğün yol</dt><dd id="s2"></dd></div><div><dt>Geçtiğin video</dt><dd id="s3"></dd></div><div><dt>En iyi beğeni</dt><dd id="s4"></dd></div></dl>
+  <button class="ana" id="tekrar">Tekrar yürü</button></div></section>
+
+<script src="ses.js"></script>
+<script src="akis.js"></script>
+<script src="uc.min.js"></script>
+<script src="sokak.js"></script>
+<script src="oyun.js"></script>
+</body>
+</html>
